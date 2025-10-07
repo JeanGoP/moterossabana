@@ -134,9 +134,13 @@ export const ConsultaCartera: React.FC = () => {
     { label: "Evento C", value: "eventoC" },
   ]);
 
-  const { loading: loadingCliente, error: errorCliente, obtenerCliente } = useClienteService();
+  const {
+    loading: loadingCliente,
+    error: errorCliente,
+    obtenerCliente,
+  } = useClienteService();
 
-    const {
+  const {
     buscarGestiones,
     GestionarFactura,
     loadingBuscar,
@@ -185,10 +189,13 @@ export const ConsultaCartera: React.FC = () => {
       (async () => {
         const rows = await fetchFacturas();
         const row = rows.find((r: any) =>
-          factura ? String(r.numefac) === String(factura)
-          : cuenta ? String(r.cuenta) === String(cuenta)
-          : identificacionCliente ? String(r.cliente) === String(identificacionCliente)
-          : false
+          factura
+            ? String(r.numefac) === String(factura)
+            : cuenta
+              ? String(r.cuenta) === String(cuenta)
+              : identificacionCliente
+                ? String(r.cliente) === String(identificacionCliente)
+                : false
         );
 
         if (row) {
@@ -460,21 +467,20 @@ export const ConsultaCartera: React.FC = () => {
 
   // Función para cargar la información del cliente
   const cargarInfoCliente = async (idCliente: string) => {
-  try {
-    console.log("[ConsultaCartera] cargando info cliente:", idCliente);
-    const response = await obtenerCliente(idCliente);
-    console.log("[ConsultaCartera] respuesta obtenerCliente:", response);
-    if (response?.success) {
-      setClienteInfo(response.data ?? null);
-    } else {
+    try {
+      console.log("[ConsultaCartera] cargando info cliente:", idCliente);
+      const response = await obtenerCliente(idCliente);
+      console.log("[ConsultaCartera] respuesta obtenerCliente:", response);
+      if (response?.success) {
+        setClienteInfo(response.data ?? null);
+      } else {
+        setClienteInfo(null);
+      }
+    } catch (error) {
+      console.error("Error al cargar información del cliente:", error);
       setClienteInfo(null);
     }
-  } catch (error) {
-    console.error("Error al cargar información del cliente:", error);
-    setClienteInfo(null);
-  }
-};
-
+  };
 
   // Actualizar la información del cliente cuando se selecciona un registro
   useEffect(() => {
@@ -533,7 +539,24 @@ export const ConsultaCartera: React.FC = () => {
             fontSize: 18,
           }}
           title="Buscar"
-          onClick={() => handleSeleccionarRegistro(row)}
+          onClick={() => {
+            try {
+              if (!row || typeof row !== "object") {
+                toast.error("Registro inválido");
+                console.error("Registro inválido:", row);
+                return;
+              }
+              // opcional: chequear claves importantes
+              if (!row.numefac && !row.cliente && !row.cuenta) {
+                toast.warn("Registro sin información esencial");
+                // aún puedes setearlo, o decidir no hacerlo
+              }
+              handleSeleccionarRegistro(row);
+            } catch (err) {
+              console.error("Error al seleccionar registro:", err);
+              toast.error("Error al seleccionar registro");
+            }
+          }}
         >
           <i className="fas fa-search" />
         </button>
@@ -866,6 +889,7 @@ export const ConsultaCartera: React.FC = () => {
                   </Button>
                 </div>
 
+                {/* Tabla donde esta ubicada la lupa de buscar en la que aparece el error de que se parte la ui */}
                 <DynamicTablePagination
                   columns={columns}
                   rows={tablaRows}
@@ -884,7 +908,12 @@ export const ConsultaCartera: React.FC = () => {
             </div>
 
             <div className="col main-panel">
-              <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k || "info")} id="tabs" className="mb-3">
+              <Tabs
+                activeKey={activeTab}
+                onSelect={(k) => setActiveTab(k || "info")}
+                id="tabs"
+                className="mb-3"
+              >
                 <Tab eventKey="info" title="Información General">
                   <Row className="mb-3">
                     <Col xs={12} md={3}>
@@ -964,7 +993,7 @@ export const ConsultaCartera: React.FC = () => {
                               <Form.Label>Razón Social</Form.Label>
                               <Form.Control
                                 type="text"
-                                value={clienteInfo.razonSocial}
+                                value={clienteInfo.razonSocial ?? ""}
                                 readOnly
                               />
                             </Form.Group>
@@ -972,7 +1001,7 @@ export const ConsultaCartera: React.FC = () => {
                               <Form.Label>Dirección</Form.Label>
                               <Form.Control
                                 type="text"
-                                value={clienteInfo.direccion}
+                                value={clienteInfo.direccion ?? ""}
                                 readOnly
                               />
                             </Form.Group>
@@ -980,7 +1009,7 @@ export const ConsultaCartera: React.FC = () => {
                               <Form.Label>Ciudad</Form.Label>
                               <Form.Control
                                 type="text"
-                                value={clienteInfo.ciudad}
+                                value={clienteInfo.ciudad ?? ""}
                                 readOnly
                               />
                             </Form.Group>
